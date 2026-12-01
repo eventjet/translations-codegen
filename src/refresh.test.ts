@@ -108,13 +108,39 @@ describe('refreshBake', () => {
 
     it('keeps the committed bake when upstream gains a locale the app does not declare', async () => {
         await bake(project.directory, homePage({ greeting: { translations: inEveryLocale('Hello') } }), null, EMIT);
+        const committed = moduleSource();
 
         const result = await refresh(
             homePage({ greeting: { translations: { de: 'Hallo', en: 'Hello', es: 'Hola' } } }),
         );
 
         expect(result).toMatchObject({ errors: [expect.stringContaining("'es'")], type: 'rejected' });
-        expect(moduleSource()).not.toContain('Hola');
+        expect(moduleSource()).toBe(committed);
+    });
+
+    it('takes an upstream edit in an app that already has type errors of its own', async () => {
+        project.write({ 'src/logo.ts': "import logo from './logo.svg';\n\nexport const src: string = logo;\n" });
+        await bake(project.directory, homePage({ greeting: { translations: inEveryLocale('Hello') } }), null, EMIT);
+
+        const result = await refresh(homePage({ greeting: { translations: inEveryLocale('Welcome') } }));
+
+        expect(result).toEqual({ changed: ['home-page.ts'], pruned: [], type: 'refreshed' });
+        expect(moduleSource()).toContain('Welcome');
+    });
+
+    it('reports only the errors upstream adds to those the app already has', async () => {
+        project.write({
+            'src/call-site.ts': CALL_SITE,
+            'src/logo.ts': "import logo from './logo.svg';\n\nexport const src: string = logo;\n",
+        });
+        await bake(project.directory, homePage({ greeting: { translations: inEveryLocale('Hello') } }), null, EMIT);
+
+        const result = await refresh(homePage({ welcome: { translations: inEveryLocale('Welcome') } }));
+
+        expect(result).toEqual({
+            errors: [expect.stringContaining("Property 'greeting' does not exist")],
+            type: 'rejected',
+        });
     });
 
     it('reports no change, and checks nothing, when the committed bake already says what upstream does', async () => {

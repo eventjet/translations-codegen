@@ -85,7 +85,8 @@ For the app's build to run before it compiles. It does something only in a Verce
 
 - It downloads a fixed `ejt` release, set in this package, and caches it in `node_modules/.cache/ejt`.
 - It needs the environment variable `TRANSLATIONS_TOKEN`: a GitHub token that can read the translations catalog and the `ejt` releases.
-- It type-checks the app with the new modules. If the app doesn't compile with them, for example because a key that the code reads is gone from the catalog, the build keeps the committed modules and the log lists the type errors.
+- It type-checks the app with the new modules and compares the result with a type check against the committed modules. If the new modules cause type errors the committed ones don't, for example because a key that the code reads is gone from the catalog, the build keeps the committed modules and the log lists those errors. Errors the app already has, such as imports of files that a later build step creates, don't stop a refresh.
+- Run it after the app's other code generation, such as `graphql-codegen`. Code whose types are missing is checked less strictly, so a call site that a removed key breaks can go unnoticed.
 - It never fails the build. If the catalog can't be read, the build keeps the committed modules and logs why.
 
 ## Runtime

@@ -5,7 +5,7 @@ import { type EmitOptions, generate } from './generate';
 /** The app does not compile against upstream's modules, so nothing was written. */
 interface Rejected {
     readonly type: 'rejected';
-    /** The type errors upstream's modules cause, as `tsc` prints them. */
+    /** The type errors upstream's modules add to the app's own, as `tsc` prints them. */
     readonly errors: readonly string[];
 }
 
@@ -29,8 +29,10 @@ type Refresh = Rejected | Refreshed;
  * decides is the app's own type check, not a comparison of the two bakes: a key no code reads can go,
  * and a key or a namespace can arrive, without holding back a reword.
  *
- * `typeErrors` is handed the modules a refresh would write and returns what the app's type check says
- * about them.
+ * `typeErrors` is handed a set of modules and returns what the app's type check says with them in
+ * place. Only errors the committed modules do not already produce count: the build runs this before
+ * its own steps, so a fresh clone can lack files that only those steps write, and the errors that
+ * causes say nothing about upstream.
  */
 export async function refreshBake(
     directory: string,
@@ -45,10 +47,23 @@ export async function refreshBake(
     if (unchanged) {
         return { changed, pruned: [], type: 'refreshed' };
     }
-    const errors = typeErrors(fetched);
+    const errors = added(typeErrors(fetched), typeErrors(committed));
     if (errors.length > 0) {
         return { errors, type: 'rejected' };
     }
     const { pruned } = writeModules(directory, fetched);
     return { changed, pruned, type: 'refreshed' };
+}
+
+/** The entries of `after` that `before` does not account for, counting repeats. */
+function added(after: readonly string[], before: readonly string[]): readonly string[] {
+    const remaining = new Map<string, number>();
+    for (const error of before) {
+        remaining.set(error, (remaining.get(error) ?? 0) + 1);
+    }
+    return after.filter((error) => {
+        const count = remaining.get(error) ?? 0;
+        remaining.set(error, count - 1);
+        return count <= 0;
+    });
 }
