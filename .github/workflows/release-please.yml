@@ -23,7 +23,7 @@ jobs:
 
     publish:
         needs: release-please
-        if: ${{ needs.release-please.outputs.releases_created || github.event_name == 'workflow_dispatch' }}
+        if: ${{ needs.release-please.outputs.releases_created == 'true' || github.event_name == 'workflow_dispatch' }}
         runs-on: ubuntu-latest
         permissions:
             contents: read
@@ -48,7 +48,6 @@ jobs:
             - name: Check API compatibility
               run: pnpm api:check
 
+            # npm, not pnpm: npm authenticates through trusted publishing (OIDC), so no token is stored.
             - name: Publish to npm
-              run: pnpm publish --access public --no-git-checks
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+              run: npm publish --access public
