@@ -1,7 +1,7 @@
 import { bake } from './bake';
 import type { Project } from './config';
 import { findDeadKeys } from './dead-keys';
-import { readCatalog } from './ejt';
+import { readCatalog, sourceName } from './ejt';
 import { messageOf } from './errors';
 
 /**
@@ -36,9 +36,8 @@ export async function generateCommand(project: Project, draft: string | null): P
     if (draft === '') {
         throw new Error('--draft takes the name of a draft');
     }
-    const source = draft === null ? 'master' : `the draft ${draft}`;
     const { modules, pruned } = await bake(project.directory, readCatalog(project.app, draft), draft, project.emit);
-    console.log(`Baked ${modules.length} namespace${modules.length === 1 ? '' : 's'} from ${source}.`);
+    console.log(`Baked ${modules.length} namespace${modules.length === 1 ? '' : 's'} from ${sourceName(draft)}.`);
     if (pruned.length > 0) {
         console.log(`Pruned ${pruned.join(', ')}.`);
     }

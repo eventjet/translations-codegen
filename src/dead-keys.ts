@@ -1,3 +1,4 @@
+import { KEY_TAG, namespaceOf } from './module-format';
 import { compare } from './order';
 import { isInside, parseTsconfig } from './tsconfig';
 import { dirname, relative } from 'node:path';
@@ -95,7 +96,7 @@ function declaredKeys(program: ts.Program, directory: string): Declared {
         if (!isInside(source.fileName, directory)) {
             continue;
         }
-        const namespace = relative(directory, source.fileName).replace(/\.tsx?$/u, '');
+        const namespace = namespaceOf(relative(directory, source.fileName));
         for (const statement of source.statements) {
             if (!ts.isInterfaceDeclaration(statement)) {
                 continue;
@@ -124,7 +125,7 @@ const nameOf = (name: ts.Node | undefined): string | undefined =>
 /** The catalog id the emitter documented a member with, or null where the member carries no tag. */
 function keyTag(member: ts.TypeElement): string | null {
     for (const tag of ts.getJSDocTags(member)) {
-        if (tag.tagName.text === 'key') {
+        if (tag.tagName.text === KEY_TAG) {
             return typeof tag.comment === 'string' ? tag.comment.trim() : null;
         }
     }

@@ -4,7 +4,8 @@ import { type Entry, localesOf, readNamespace } from './entries';
 import { header } from './header';
 import { type Helper, imports } from './imports';
 import { emitInterface } from './interface';
-import { compare } from './order';
+import { moduleFileName } from './module-format';
+import { byFirst } from './order';
 import { camelCase, pascalCase } from './spelling';
 import { type FormatConfig, format } from 'oxfmt';
 
@@ -27,15 +28,15 @@ export async function generate(
     options: EmitOptions,
 ): Promise<Map<string, string>> {
     const locales = localesOf(catalog);
-    const sources = Object.keys(catalog.namespaces)
-        .toSorted(compare)
-        .map((namespace): readonly [string, string] => {
-            const entries = readNamespace(namespace, catalog.namespaces[namespace]?.keys ?? {}, locales);
+    const sources = Object.entries(catalog.namespaces)
+        .toSorted(byFirst)
+        .map(([namespace, { keys }]): readonly [string, string] => {
+            const entries = readNamespace(namespace, keys, locales);
             const { body, helpers } = moduleBody(namespace, entries, locales, options.format);
             // From the contract, not from whether some message's text happens to need a fragment, so a
             // reword never renames the module. A `.tsx` module without JSX is still valid.
             const returnsNode = entries.some((entry) => entry.returnsNode);
-            const fileName = `${namespace}.${returnsNode ? 'tsx' : 'ts'}`;
+            const fileName = moduleFileName(namespace, returnsNode);
             return [fileName, header(draft) + imports(helpers, returnsNode, options.localeModule) + '\n' + body];
         });
     return new Map(
@@ -56,18 +57,15 @@ function moduleBody(
 ): { readonly body: string; readonly helpers: ReadonlySet<Helper> } {
     const used = new Set<Helper>();
     const name = `${pascalCase(namespace)}Messages`;
-    let source = emitInterface(namespace, name, entries, config) + '\n';
+    let source = emitInterface(name, entries, config) + '\n';
     for (const locale of locales) {
         source += `const ${locale}: ${name} = {\n`;
         for (const entry of entries) {
-            const { expression: compiled, helpers } = compileMessage(namespace, entry, locale);
+            const { expression: compiled, helpers } = compileMessage(entry, locale);
             for (const helper of helpers) {
                 used.add(helper);
             }
-            source +=
-                entry.placeholders.length === 0
-                    ? `${entry.member}: ${compiled},\n`
-                    : `${entry.member}: (args) => ${compiled},\n`;
+            source += entry.takesArgs ? `${entry.member}: (args) => ${compiled},\n` : `${entry.member}: ${compiled},\n`;
         }
         source += '};\n\n';
     }

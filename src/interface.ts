@@ -1,5 +1,6 @@
 import type { Placeholder } from './catalog';
 import type { Entry } from './entries';
+import { KEY_TAG } from './module-format';
 import { propertyName, quote } from './spelling';
 import type { FormatConfig } from 'oxfmt';
 
@@ -14,25 +15,20 @@ const DOC_PREFIX = ' * '.length;
  * catalog id, which is how the dead-keys report maps a member back to a key. Its descriptions wrap
  * at the app's own print width.
  */
-export function emitInterface(
-    namespace: string,
-    name: string,
-    entries: readonly Entry[],
-    format: FormatConfig,
-): string {
+export function emitInterface(name: string, entries: readonly Entry[], format: FormatConfig): string {
     // How much of a line a JSDoc line may fill after its indent and star.
     const docWidth = (format.printWidth ?? DEFAULT_PRINT_WIDTH) - (format.tabWidth ?? DEFAULT_TAB_WIDTH) - DOC_PREFIX;
     let source = `interface ${name} {\n`;
     for (const entry of entries) {
         source += docComment(entry, docWidth);
-        if (entry.placeholders.length === 0) {
+        if (!entry.takesArgs) {
             source += `readonly ${entry.member}: string;\n`;
             continue;
         }
         const args = entry.placeholders
             .map(
                 ([placeholderName, placeholder]) =>
-                    `${propertyName(placeholderName)}: ${argType(placeholder, `${namespace}/${entry.id}`)}`,
+                    `${propertyName(placeholderName)}: ${argType(placeholder, entry.where)}`,
             )
             .join('; ');
         // Property syntax, not method syntax: `readonly` cannot be written on a method member, and
@@ -72,7 +68,11 @@ function argType(placeholder: Placeholder, where: string): string {
  * Nothing upstream rejects an empty description, and a key without one loses its block entirely.
  */
 function docComment(entry: Entry, docWidth: number): string {
-    const blocks = [[`"${prose(entry.english)}"`], wrapped(prose(entry.description), docWidth), [`@key ${entry.id}`]];
+    const blocks = [
+        [`"${prose(entry.english)}"`],
+        wrapped(prose(entry.description), docWidth),
+        [`@${KEY_TAG} ${entry.id}`],
+    ];
     const lines = blocks
         .filter((block) => block.length > 0)
         .flatMap((block, index) => (index === 0 ? block : [''].concat(block)));

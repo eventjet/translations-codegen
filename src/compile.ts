@@ -18,7 +18,11 @@ interface Context {
 interface Literal {
     readonly literal: string;
 }
-type Part = Literal | { readonly expression: string; readonly standalone: boolean };
+interface Expression {
+    readonly expression: string;
+    readonly standalone: boolean;
+}
+type Part = Literal | Expression;
 
 interface Compiled {
     /** What the module assigns to the member. */
@@ -28,7 +32,7 @@ interface Compiled {
 }
 
 /** One locale's message for one key. */
-export function compileMessage(namespace: string, entry: Entry, locale: string): Compiled {
+export function compileMessage(entry: Entry, locale: string): Compiled {
     const helpers = new Set<Helper>();
     const expression = body(entry.patterns[locale] ?? [], {
         helpers,
@@ -36,7 +40,7 @@ export function compileMessage(namespace: string, entry: Entry, locale: string):
         node: entry.returnsNode,
         placeholders: Object.fromEntries(entry.placeholders),
         pound: null,
-        where: `${namespace}/${entry.id} (${locale})`,
+        where: `${entry.where} (${locale})`,
     });
     return { expression, helpers };
 }
@@ -150,7 +154,7 @@ function body(ast: readonly MessageFormatElement[], context: Context): string {
         return quote(compiled.map((part) => part.literal).join(''));
     }
     const [only] = compiled;
-    if (compiled.length === 1 && only !== undefined && !isLiteral(only) && (only.standalone || context.node)) {
+    if (compiled.length === 1 && only !== undefined && isExpression(only) && (only.standalone || context.node)) {
         return only.expression;
     }
     if (context.node) {
@@ -166,3 +170,4 @@ function body(ast: readonly MessageFormatElement[], context: Context): string {
 }
 
 const isLiteral = (part: Part): part is Literal => 'literal' in part;
+const isExpression = (part: Part): part is Expression => 'expression' in part;

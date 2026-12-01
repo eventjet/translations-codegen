@@ -61,7 +61,7 @@ export function toCatalog(app: string, stdout: string, requested: string | null)
     // claim a source nothing was read from.
     const source = payload.draft ?? null;
     if (source !== requested) {
-        throw new Error(`ejt read ${named(source)}, but ${named(requested)} was asked for`);
+        throw new Error(`ejt read ${sourceName(source)}, but ${sourceName(requested)} was asked for`);
     }
     const namespaces = namespacesSchema.safeParse(payload.namespaces);
     if (!namespaces.success) {
@@ -111,5 +111,5 @@ function parse(stdout: string): Payload {
     return payload.data;
 }
 
-const named = (draft: string | null): string => (draft === null ? 'master' : `the draft ${draft}`);
+export const sourceName = (draft: string | null): string => (draft === null ? 'master' : `the draft ${draft}`);
 const isText = (part: unknown): part is string => typeof part === 'string' && part !== '';
