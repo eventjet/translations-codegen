@@ -15,7 +15,9 @@ interface Context {
     readonly helpers: Set<Helper>;
 }
 
-type Literal = { readonly literal: string };
+interface Literal {
+    readonly literal: string;
+}
 type Part = Literal | { readonly expression: string; readonly standalone: boolean };
 
 interface Compiled {
@@ -107,7 +109,6 @@ function parts(ast: readonly MessageFormatElement[], context: Context): readonly
             case TYPE.number:
             case TYPE.date:
             case TYPE.time:
-            default:
                 throw new Error(`${context.where}: the compiler has no case for ICU node type ${node.type}`);
         }
     }
@@ -118,13 +119,13 @@ function branchList(
     options: Readonly<Record<string, { value: readonly MessageFormatElement[] }>>,
     context: Context,
 ): string {
-    if (options.other === undefined) {
+    if (options['other'] === undefined) {
         throw new Error(`${context.where}: a plural or select without an other branch has no value to fall back to`);
     }
     // Branch order is not semantic — the runtime looks a branch up by name — so it follows the
     // sort-keys rule like every other emitted object.
     return Object.entries(options)
-        .sort(byFirst)
+        .toSorted(byFirst)
         .map(([name, option]) => `${propertyName(name)}: () => ${body(option.value, context)}`)
         .join(', ');
 }
@@ -145,14 +146,12 @@ function body(ast: readonly MessageFormatElement[], context: Context): string {
     if (compiled.length === 0) {
         return `''`;
     }
-    if (compiled.every(isLiteral)) {
+    if (compiled.every((part): part is Literal => isLiteral(part))) {
         return quote(compiled.map((part) => part.literal).join(''));
     }
     const [only] = compiled;
-    if (compiled.length === 1 && only !== undefined && !isLiteral(only)) {
-        if (only.standalone || context.node) {
-            return only.expression;
-        }
+    if (compiled.length === 1 && only !== undefined && !isLiteral(only) && (only.standalone || context.node)) {
+        return only.expression;
     }
     if (context.node) {
         // Emitted on one line; the formatter wraps it and inserts `{' '}` where a break would

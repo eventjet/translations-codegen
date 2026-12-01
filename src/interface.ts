@@ -30,7 +30,10 @@ export function emitInterface(
             continue;
         }
         const args = entry.placeholders
-            .map(([name, placeholder]) => `${propertyName(name)}: ${argType(placeholder, `${namespace}/${entry.id}`)}`)
+            .map(
+                ([placeholderName, placeholder]) =>
+                    `${propertyName(placeholderName)}: ${argType(placeholder, `${namespace}/${entry.id}`)}`,
+            )
             .join('; ');
         // Property syntax, not method syntax: `readonly` cannot be written on a method member, and
         // a locale object is a process-wide singleton an assignment would rewrite for every render.
@@ -57,9 +60,9 @@ function argType(placeholder: Placeholder, where: string): string {
         case 'markup':
             return '(children: ReactNode) => ReactNode';
         case 'dateTime':
-        default:
-            throw new Error(`${where}: no TypeScript type for placeholder type ${placeholder.type}`);
+            break;
     }
+    throw new Error(`${where}: no TypeScript type for placeholder type ${placeholder.type}`);
 }
 
 /**
@@ -72,18 +75,18 @@ function docComment(entry: Entry, docWidth: number): string {
     const blocks = [[`"${prose(entry.english)}"`], wrapped(prose(entry.description), docWidth), [`@key ${entry.id}`]];
     const lines = blocks
         .filter((block) => block.length > 0)
-        .flatMap((block, index) => (index === 0 ? block : ['', ...block]));
+        .flatMap((block, index) => (index === 0 ? block : [''].concat(block)));
     return `/**\n${lines.map((line) => ` *${line === '' ? '' : ` ${line}`}\n`).join('')} */\n`;
 }
 
 /** A block comment has no escape, so a terminator inside one is broken up, not dropped. */
-const prose = (text: string): string => text.replaceAll('*/', '*\\/').replace(/\s+/g, ' ').trim();
+const prose = (text: string): string => text.replaceAll('*/', '*\\/').replaceAll(/\s+/gu, ' ').trim();
 
 /** Greedy wrapping. A word with no room left on any line takes one of its own rather than breaking. */
 function wrapped(text: string, width: number): readonly string[] {
     const lines: string[] = [];
     for (const word of text === '' ? [] : text.split(' ')) {
-        const line = lines[lines.length - 1];
+        const line = lines.at(-1);
         if (line === undefined || line.length + 1 + word.length > width) {
             lines.push(word);
             continue;

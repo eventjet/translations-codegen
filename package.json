@@ -2,17 +2,26 @@
     "name": "@eventjet/translations-codegen",
     "version": "0.0.0",
     "description": "Generates typed TypeScript modules from an ejt translations catalog",
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/eventjet/translations-codegen.git"
-    },
     "license": "MIT",
     "author": {
         "name": "Rudolph Gottesheim",
         "email": "r.gottesheim@loot.at"
     },
-    "sideEffects": false,
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/eventjet/translations-codegen.git"
+    },
+    "bin": {
+        "translations-codegen": "./dist/cli.mjs"
+    },
+    "files": [
+        "dist"
+    ],
     "type": "module",
+    "sideEffects": false,
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.mts",
     "exports": {
         ".": {
             "import": {
@@ -26,15 +35,9 @@
         },
         "./package.json": "./package.json"
     },
-    "main": "./dist/index.cjs",
-    "module": "./dist/index.mjs",
-    "types": "./dist/index.d.mts",
-    "bin": {
-        "translations-codegen": "./dist/cli.mjs"
+    "publishConfig": {
+        "access": "public"
     },
-    "files": [
-        "dist"
-    ],
     "scripts": {
         "api": "api-extractor run --local",
         "api:check": "api-extractor run",
@@ -42,44 +45,39 @@
         "ch": "pnpm lint && pnpm typecheck && pnpm test && pnpm format:check && pnpm knip && pnpm api:check",
         "clean": "rm -rf dist",
         "dev": "tsdown --watch",
-        "format": "prettier --write .",
-        "format:check": "prettier --check .",
+        "format": "oxfmt .",
+        "format:check": "oxfmt --check .",
         "knip": "knip",
-        "lint": "eslint src",
+        "lint": "oxlint",
         "prepare": "husky",
         "test": "vitest run",
         "test:watch": "vitest",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "lint:fix": "oxlint --fix"
     },
     "dependencies": {
         "@formatjs/icu-messageformat-parser": "^3.5.23",
+        "@typescript/typescript6": "^6.0.2",
         "zod": "^4.6.7"
     },
     "devDependencies": {
-        "@eslint/js": "^10.0.1",
         "@microsoft/api-extractor": "^7.60.2",
         "@types/node": "^24.19.4",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "eslint": "^10.16.0",
         "husky": "^9.1.7",
         "knip": "^6.49.0",
         "lint-staged": "^17.6.3",
         "oxfmt": "^0.81.0",
-        "prettier": "^3.10.1",
+        "oxlint": "^1.96.0",
+        "oxlint-tsgolint": "^7.0.2009",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "sort-package-json": "^4.1.0",
         "tsdown": "^0.23.7",
-        "typescript": "^6.0.3",
-        "typescript-eslint": "^8.74.0",
+        "typescript": "^7.0.2",
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
-        "oxfmt": ">=0.42.0 <1",
-        "typescript": "^5.9.0 || ^6.0.0"
-    },
-    "publishConfig": {
-        "access": "public"
+        "oxfmt": ">=0.42.0 <1"
     }
 }

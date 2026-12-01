@@ -1,5 +1,4 @@
 export default {
-    'src/**/*.{ts,tsx}': ['eslint --fix'],
-    'package.json': ['sort-package-json'],
-    '**/*.{ts,tsx,json,md,yml,yaml}': ['prettier --write'],
+    '*.{js,ts,tsx}': ['oxlint --fix'],
+    '*': ['oxfmt --no-error-on-unmatched-pattern'],
 };

@@ -26,7 +26,7 @@ describe('bake', () => {
             EMIT,
         );
 
-        expect(readdirSync(directory).sort()).toEqual(['event-page.ts', 'home-page.ts']);
+        expect(readdirSync(directory).toSorted()).toEqual(['event-page.ts', 'home-page.ts']);
         expect(result.modules).toEqual(['event-page.ts', 'home-page.ts']);
         expect(readFileSync(join(directory, 'home-page.ts'), 'utf8')).toContain('export function homePage(');
     });
@@ -49,7 +49,7 @@ describe('bake', () => {
             ['missing/home-page.ts', 'unwritable'],
         ]);
 
-        expect(() => writeModules(modules, failing)).toThrow();
+        expect(() => writeModules(modules, failing)).toThrow(/ENOENT/u);
         expect(readModules(modules)).toEqual(new Map([['event-page.ts', 'committed']]));
         expect(readdirSync(directory)).toEqual(['generated']);
     });

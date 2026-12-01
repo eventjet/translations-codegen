@@ -47,7 +47,7 @@ export function createTestProject(files: Readonly<Record<string, string>> = {}):
     mkdirSync(directory, { recursive: true });
     return {
         directory,
-        remove: () => {
+        remove: (): void => {
             rmSync(root, { force: true, recursive: true });
         },
         root,

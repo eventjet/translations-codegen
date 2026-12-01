@@ -39,7 +39,7 @@ export function assetName(version: string, platform: string, architecture: strin
 /** `checksums.txt` is one `<sha256>  <file>` line per archive. */
 export function checksumOf(checksums: string, asset: string): string {
     for (const line of checksums.split('\n')) {
-        const [hash, name] = line.split(/\s+/);
+        const [hash, name] = line.split(/\s+/u);
         if (name === asset && hash !== undefined) {
             return hash;
         }

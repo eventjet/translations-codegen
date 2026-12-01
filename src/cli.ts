@@ -9,13 +9,13 @@ const USAGE = `Usage:
   translations-codegen generate [--draft <name>]   Bake the catalog into the generated modules
   translations-codegen refresh                     Take upstream text into them in a production build`;
 
-async function main(): Promise<void> {
+function main(): Promise<void> {
     const { positionals, values } = parseArgs({
         allowPositionals: true,
         options: { draft: { type: 'string' } },
     });
     const [command, ...rest] = positionals;
-    if (rest.length > 0) {
+    if (command === undefined || rest.length > 0) {
         throw new Error(USAGE);
     }
     switch (command) {

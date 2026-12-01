@@ -13,7 +13,7 @@ const TOKEN = 'TRANSLATIONS_TOKEN';
  * that regenerated would type-check a branch against translations master rather than against what it
  * was reviewed with.
  */
-const isProductionBuild = (): boolean => process.env.VERCEL_ENV === 'production';
+const isProductionBuild = (): boolean => process.env['VERCEL_ENV'] === 'production';
 
 /**
  * Read access to the translations catalog and to `ejt`'s releases. Only the production build needs

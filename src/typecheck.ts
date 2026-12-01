@@ -1,6 +1,6 @@
 import { isInside, parseTsconfig } from './tsconfig';
 import { dirname, resolve } from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 
 /**
  * Type-checks the app as it would be with `modules` in place of whatever `directory` holds on disk,
@@ -33,7 +33,7 @@ export function typeErrors(
     const program = ts.createProgram({
         host,
         options: command.options,
-        projectReferences: command.projectReferences,
+        ...(command.projectReferences === undefined ? {} : { projectReferences: command.projectReferences }),
         rootNames: [...command.fileNames.filter((file) => !replaced(file)), ...virtual.keys()],
     });
     return ts.getPreEmitDiagnostics(program).map((diagnostic) => ts.formatDiagnostic(diagnostic, host).trimEnd());

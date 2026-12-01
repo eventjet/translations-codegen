@@ -1,36 +1,35 @@
 version: 2
 updates:
-  # GitHub Actions
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      actions:
-        patterns:
-          - "*"
+    # GitHub Actions
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+      groups:
+          actions:
+              patterns:
+                  - '*'
 
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      eslint:
-        patterns:
-          - "eslint"
-          - "eslint-*"
-          - "@eslint/*"
-          - "typescript-eslint"
-      testing:
-        patterns:
-          - "vitest"
-      build-tools:
-        patterns:
-          - "tsdown"
-          - "@microsoft/api-extractor"
-      types:
-        patterns:
-          - "@types/*"
-      tooling:
-        patterns:
-          - "*"
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: weekly
+      groups:
+          oxc:
+              patterns:
+                  - 'oxlint'
+                  - 'oxlint-tsgolint'
+                  - 'oxfmt'
+          testing:
+              patterns:
+                  - 'vitest'
+          build-tools:
+              patterns:
+                  - 'tsdown'
+                  - '@microsoft/api-extractor'
+          types:
+              patterns:
+                  - '@types/*'
+          tooling:
+              patterns:
+                  - '*'

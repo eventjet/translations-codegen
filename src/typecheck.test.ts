@@ -20,7 +20,7 @@ describe('typeErrors', () => {
 
         expect(typeErrors(project.tsconfig, project.directory, modules)).toEqual([
             expect.stringMatching(
-                /^src\/call-site\.ts\(3,14\): error TS2322: Type 'number' is not assignable to type 'string'\./,
+                /^src\/call-site\.ts\(3,14\): error TS2322: Type 'number' is not assignable to type 'string'\./u,
             ),
         ]);
     });

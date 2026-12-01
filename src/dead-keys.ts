@@ -1,7 +1,7 @@
 import { compare } from './order';
 import { isInside, parseTsconfig } from './tsconfig';
 import { dirname, relative } from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 
 export interface DeadKey {
     readonly namespace: string;
@@ -15,7 +15,7 @@ export interface DeadKey {
  * directory the app's tsconfig includes is caught here too. Matched against the path relative to the
  * project, because a checkout under a directory named `test` would otherwise exclude everything.
  */
-const TEST_FILE = /(^|[\\/])(__mocks__|__tests__|e2e|tests?)[\\/]|\.(spec|test)\.[cm]?[jt]sx?$/;
+const TEST_FILE = /(^|[\\/])(__mocks__|__tests__|e2e|tests?)[\\/]|\.(spec|test)\.[cm]?[jt]sx?$/u;
 
 /**
  * The keys of the emitted interfaces that no call site outside a test reaches, by catalog id.
@@ -78,7 +78,7 @@ export function findDeadKeys(tsconfigPath: string, generatedDirectory: string): 
     return [...keys]
         .filter(([declaration]) => !reached.has(declaration))
         .map(([, key]) => key)
-        .sort((a, b) => (a.namespace === b.namespace ? compare(a.key, b.key) : compare(a.namespace, b.namespace)));
+        .toSorted((a, b) => (a.namespace === b.namespace ? compare(a.key, b.key) : compare(a.namespace, b.namespace)));
 }
 
 interface Declared {
@@ -95,7 +95,7 @@ function declaredKeys(program: ts.Program, directory: string): Declared {
         if (!isInside(source.fileName, directory)) {
             continue;
         }
-        const namespace = relative(directory, source.fileName).replace(/\.tsx?$/, '');
+        const namespace = relative(directory, source.fileName).replace(/\.tsx?$/u, '');
         for (const statement of source.statements) {
             if (!ts.isInterfaceDeclaration(statement)) {
                 continue;

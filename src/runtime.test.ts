@@ -13,7 +13,7 @@ describe('formatNumber', () => {
 });
 
 describe('plural', () => {
-    const categories = { many: () => 'many', one: () => 'one', other: () => 'other' };
+    const categories = { many: (): string => 'many', one: (): string => 'one', other: (): string => 'other' };
 
     it('picks the CLDR category the locale defines for the value', () => {
         expect(plural('en', 1, 0, categories)).toBe('one');
@@ -45,7 +45,7 @@ describe('plural', () => {
 });
 
 describe('select', () => {
-    const branches = { free: () => 'free', other: () => 'other', paid: () => 'paid' };
+    const branches = { free: (): string => 'free', other: (): string => 'other', paid: (): string => 'paid' };
 
     it('picks the branch named by the value', () => {
         expect(select('free', branches)).toBe('free');

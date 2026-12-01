@@ -27,34 +27,43 @@ export async function generate(
     options: EmitOptions,
 ): Promise<Map<string, string>> {
     const locales = localesOf(catalog);
-    const files = new Map<string, string>();
-    for (const namespace of Object.keys(catalog.namespaces).sort(compare)) {
-        const entries = readNamespace(namespace, catalog.namespaces[namespace]?.keys ?? {}, locales);
-        const { body, helpers } = moduleBody(namespace, entries, locales, options.format);
-        // From the contract, not from whether some message's text happens to need a fragment, so a
-        // reword never renames the module. A `.tsx` module without JSX is still valid.
-        const returnsNode = entries.some((entry) => entry.returnsNode);
-        const fileName = `${namespace}.${returnsNode ? 'tsx' : 'ts'}`;
-        const source = header(draft) + imports(helpers, returnsNode, options.localeModule) + '\n' + body;
-        files.set(fileName, await formatted(fileName, source, options.format));
-    }
-    return files;
+    const sources = Object.keys(catalog.namespaces)
+        .toSorted(compare)
+        .map((namespace): readonly [string, string] => {
+            const entries = readNamespace(namespace, catalog.namespaces[namespace]?.keys ?? {}, locales);
+            const { body, helpers } = moduleBody(namespace, entries, locales, options.format);
+            // From the contract, not from whether some message's text happens to need a fragment, so a
+            // reword never renames the module. A `.tsx` module without JSX is still valid.
+            const returnsNode = entries.some((entry) => entry.returnsNode);
+            const fileName = `${namespace}.${returnsNode ? 'tsx' : 'ts'}`;
+            return [fileName, header(draft) + imports(helpers, returnsNode, options.localeModule) + '\n' + body];
+        });
+    return new Map(
+        await Promise.all(
+            sources.map(async ([fileName, source]): Promise<readonly [string, string]> => [
+                fileName,
+                await formatted(fileName, source, options.format),
+            ]),
+        ),
+    );
 }
 
 function moduleBody(
     namespace: string,
     entries: readonly Entry[],
     locales: readonly string[],
-    format: FormatConfig,
+    config: FormatConfig,
 ): { readonly body: string; readonly helpers: ReadonlySet<Helper> } {
     const used = new Set<Helper>();
     const name = `${pascalCase(namespace)}Messages`;
-    let source = emitInterface(namespace, name, entries, format) + '\n';
+    let source = emitInterface(namespace, name, entries, config) + '\n';
     for (const locale of locales) {
         source += `const ${locale}: ${name} = {\n`;
         for (const entry of entries) {
             const { expression: compiled, helpers } = compileMessage(namespace, entry, locale);
-            helpers.forEach((helper) => used.add(helper));
+            for (const helper of helpers) {
+                used.add(helper);
+            }
             source +=
                 entry.placeholders.length === 0
                     ? `${entry.member}: ${compiled},\n`

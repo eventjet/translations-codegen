@@ -53,7 +53,9 @@ export function readCatalog(app: string, draft: string | null, ejt: Ejt = ON_PAT
 export function toCatalog(app: string, stdout: string, requested: string | null): Catalog {
     const payload = parse(stdout);
     if (!payload.ok) {
-        throw new Error(`ejt: ${[payload.message, payload.details?.hint].filter(isText).join(' — ')}`);
+        throw new Error(
+            `ejt: ${[payload.message, payload.details?.hint].filter((part): part is string => isText(part)).join(' — ')}`,
+        );
     }
     // The header the bake writes names the source `ejt` reports, so the two disagreeing would let it
     // claim a source nothing was read from.

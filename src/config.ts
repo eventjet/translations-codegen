@@ -2,7 +2,7 @@ import type { EmitOptions } from './generate';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { FormatConfig } from 'oxfmt';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { z } from 'zod';
 
 export const CONFIG_FILE = 'translations-codegen.config.json';

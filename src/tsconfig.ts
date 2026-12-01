@@ -1,5 +1,5 @@
 import { isAbsolute, relative } from 'node:path';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 
 /** The app's `tsconfig.json`, read the way `tsc` reads it, `extends` and `include` resolved. */
 export function parseTsconfig(tsconfigPath: string): ts.ParsedCommandLine {

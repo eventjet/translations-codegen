@@ -18,11 +18,11 @@ The package has two parts:
 
 ## Setup
 
-Install the package and its peer dependencies. The generator formats the modules with the app's own `oxfmt` and type-checks them with the app's own `typescript`.
+Install the package and its peer dependency, `oxfmt`. The generator formats the modules with the app's own `oxfmt`. For type checks it brings its own copy of the TypeScript 6 compiler API, so the app can be on TypeScript 5, 6 or 7.
 
 ```bash
 pnpm add @eventjet/translations-codegen
-pnpm add -D oxfmt typescript
+pnpm add -D oxfmt
 ```
 
 Add `translations-codegen.config.json` to the app's root:

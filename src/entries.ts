@@ -30,7 +30,7 @@ export function localesOf(catalog: Catalog): readonly string[] {
             }
         }
     }
-    return [...locales].sort(compare);
+    return [...locales].toSorted(compare);
 }
 
 /** The namespace's keys in member-name order, which is the order an app's `sort-keys` rule reads. */
@@ -44,10 +44,10 @@ export function readNamespace(
         const member = camelCase(id);
         const clash = byMember.get(member);
         if (clash !== undefined) {
-            const [first, second] = [clash.id, id].sort(compare);
+            const [first, second] = [clash.id, id].toSorted(compare);
             throw new Error(`${namespace}: keys ${first} and ${second} both name the member ${member}`);
         }
-        const placeholders = Object.entries(key.placeholders ?? {}).sort(byFirst);
+        const placeholders = Object.entries(key.placeholders ?? {}).toSorted(byFirst);
         const patterns: Record<string, readonly MessageFormatElement[]> = {};
         for (const locale of locales) {
             const pattern = key.translations[locale];
@@ -70,7 +70,7 @@ export function readNamespace(
             returnsNode: placeholders.some(([, placeholder]) => placeholder.type === 'markup'),
         });
     }
-    return [...byMember.values()].sort((a, b) => compare(a.member, b.member));
+    return [...byMember.values()].toSorted((a, b) => compare(a.member, b.member));
 }
 
 function parsePattern(pattern: string, where: string): readonly MessageFormatElement[] {

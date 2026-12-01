@@ -37,7 +37,7 @@ export function writeModules(directory: string, modules: ReadonlyMap<string, str
     const parent = dirname(directory);
     mkdirSync(parent, { recursive: true });
     const existing = existsSync(directory) ? readdirSync(directory) : [];
-    const pruned = existing.filter((entry) => !modules.has(entry)).sort(compare);
+    const pruned = existing.filter((entry) => !modules.has(entry)).toSorted(compare);
     // Not `mkdtemp`, whose owner-only mode the renamed directory would keep.
     const staging = join(parent, `.${basename(directory)}-staging-${randomUUID()}`);
     mkdirSync(staging);

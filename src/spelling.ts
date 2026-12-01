@@ -1,9 +1,11 @@
 export const camelCase = (id: string): string =>
-    id.replace(/[-.]+(.)/g, (_, character: string) => character.toUpperCase()).replace(/^./, (c) => c.toLowerCase());
+    id
+        .replaceAll(/[-.]+(.)/gu, (_, character: string) => character.toUpperCase())
+        .replace(/^./u, (c) => c.toLowerCase());
 
-export const pascalCase = (id: string): string => camelCase(id).replace(/^./, (c) => c.toUpperCase());
+export const pascalCase = (id: string): string => camelCase(id).replace(/^./u, (c) => c.toUpperCase());
 
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
 
 export const propertyName = (name: string): string => (IDENTIFIER.test(name) ? name : quote(name));
 
@@ -14,11 +16,11 @@ export const argAccess = (name: string): string => (IDENTIFIER.test(name) ? `arg
 export const quote = (text: string): string => JSON.stringify(text);
 
 /** Only three sequences end a template literal or open a substitution. */
-export const templateText = (text: string): string => text.replace(/[\\`]/g, '\\$&').replaceAll('${', '\\${');
+export const templateText = (text: string): string => text.replaceAll(/[\\`]/gu, '\\$&').replaceAll('${', '\\${');
 
 /**
  * JSX text cannot carry braces or angle brackets, it decodes `&amp;` and friends, and it collapses
  * newlines into single spaces. A run doing any of those becomes a string expression instead, so a
  * message renders the same whether or not its key declares markup.
  */
-export const jsxText = (text: string): string => (/[{}<>&\n\r\t]/.test(text) ? `{${quote(text)}}` : text);
+export const jsxText = (text: string): string => (/[{}<>&\n\r\t]/u.test(text) ? `{${quote(text)}}` : text);

@@ -15,13 +15,13 @@ pnpm build              # Build the library (CJS + ESM) and the CLI via tsdown
 pnpm dev                # Watch mode with tsdown
 pnpm test               # Run tests with Vitest
 pnpm test:watch         # Watch mode for tests
-pnpm lint               # ESLint
+pnpm lint               # oxlint, type-aware
 pnpm typecheck          # TypeScript type checking
 pnpm clean              # Remove dist/
 pnpm api                # Update the API report (api-extractor)
 pnpm api:check          # Check for API changes (CI)
 pnpm knip               # Find unused code and dependencies
-pnpm format             # Prettier
+pnpm format             # oxfmt
 ```
 
 ## Architecture (src/)
@@ -40,7 +40,7 @@ The generator:
 - **refresh.ts** - Decides whether a production build takes upstream's modules, using the app's own type check (`typecheck.ts`)
 - **dead-keys.ts** - Reports keys no code outside a test reads
 
-`typescript` and `oxfmt` are peer dependencies on purpose: the generated modules must be formatted by the app's oxfmt and type-checked by the app's TypeScript.
+`oxfmt` is a peer dependency on purpose: the generated modules must be formatted by the app's oxfmt. The compiler API comes from `@typescript/typescript6`, a regular dependency, because the `typescript` 7 package no longer ships it. The repository itself is type-checked with TypeScript 7.
 
 ## Testing
 
@@ -50,8 +50,9 @@ The generator:
 
 ## Code Style
 
-- ESLint with flat config (`eslint.config.js`), typescript-eslint strict type-checked rules
-- Prettier: 4-space indents, single quotes, trailing commas, 120 character lines
+- oxlint (`.oxlintrc.json`) with type-aware rules and its type check on; fix the code, never silence a rule
+- oxfmt (`.oxfmtrc.json`): 4-space indents, single quotes, 120 character lines
+- `tsconfig.json` is strict beyond `strict`: `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature` and friends
 - Pre-commit hooks via husky + lint-staged run lint and formatting
 
 ## Commit Messages

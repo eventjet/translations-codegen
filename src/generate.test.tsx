@@ -10,7 +10,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 
 /** The locales of a test project's `Locale`. */
 type Locale = 'de' | 'en';
@@ -29,6 +29,15 @@ const emit = async (namespaces: Fixture, options = EMIT): Promise<string> => {
         throw new Error('nothing emitted');
     }
     return source;
+};
+
+const throwsOn = async (namespaces: Fixture): Promise<string> => {
+    try {
+        await emit(namespaces);
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+    throw new Error('expected generate to throw');
 };
 
 type MessageArgs = Readonly<Record<string, unknown>>;
@@ -50,7 +59,7 @@ const isFactory = (value: unknown): value is (locale: Locale) => unknown => type
 const isMessage = (value: unknown): value is (args: MessageArgs) => unknown => typeof value === 'function';
 
 const namespaceOf = (exports: Record<string, unknown>): EmittedNamespace => {
-    const factory = exports.ns;
+    const factory = exports['ns'];
     if (!isFactory(factory)) {
         throw new Error('the emitted module did not export a namespace factory');
     }
@@ -69,17 +78,17 @@ const namespaceOf = (exports: Record<string, unknown>): EmittedNamespace => {
         return message(args);
     };
     return {
-        node: (locale, key, args) => {
+        node: (locale, key, args): string => {
             const rendered = read(locale, key, args);
             if (!isValidElement(rendered)) {
                 throw new Error(`${key} rendered ${typeof rendered}, not a node`);
             }
             return renderToStaticMarkup(rendered);
         },
-        text: (locale, key, args = {}) => {
+        text: (locale, key, args = {}): string => {
             const rendered = read(locale, key, args);
             if (typeof rendered !== 'string') {
-                throw new Error(`${key} rendered ${typeof rendered}, not a string`);
+                throw new TypeError(`${key} rendered ${typeof rendered}, not a string`);
             }
             return rendered;
         },
@@ -523,7 +532,7 @@ export function libraryPage(locale: Locale): LibraryPageMessages {
                 },
             });
 
-            expect(source.match(/^ {4}readonly \w+/gm)).toEqual([
+            expect(source.match(/^ {4}readonly \w+/gmu)).toEqual([
                 '    readonly readerDataEditButtonLabel',
                 '    readonly readerDataSectionTitle',
                 '    readonly readerDataShowDetailsButtonLabel',
@@ -583,7 +592,7 @@ export function libraryPage(locale: Locale): LibraryPageMessages {
                 EMIT,
             );
 
-            expect([...files.keys()].sort()).toEqual(['plain.ts', 'rich.tsx', 'talkative.ts', 'terse.tsx']);
+            expect([...files.keys()].toSorted()).toEqual(['plain.ts', 'rich.tsx', 'talkative.ts', 'terse.tsx']);
         });
 
         it('names the draft a bake read in the header, and nothing else in the module', async () => {
@@ -654,15 +663,6 @@ export function libraryPage(locale: Locale): LibraryPageMessages {
     });
 
     describe('failing closed', () => {
-        const throwsOn = async (namespaces: Fixture): Promise<string> => {
-            try {
-                await emit(namespaces);
-            } catch (error) {
-                return error instanceof Error ? error.message : String(error);
-            }
-            throw new Error('expected generate to throw');
-        };
-
         it('throws on an ICU node it has no case for', async () => {
             const message = await throwsOn({
                 ns: {
