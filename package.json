@@ -1,6 +1,6 @@
 {
     "name": "@eventjet/translations-codegen",
-    "version": "0.0.0",
+    "version": "1.0.0",
     "description": "Generates typed TypeScript modules from an ejt translations catalog",
     "license": "MIT",
     "author": {
