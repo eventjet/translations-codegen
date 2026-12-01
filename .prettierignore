@@ -1,0 +1,13 @@
+# Build output
+**/build/
+**/coverage/
+**/dist/
+**/lib/
+**/node_modules/
+**/temp/
+**/test-results/
+
+# Generated files whose formatting must match the generating tool's output
+packages/*/api/
+**/CHANGELOG.md
+pnpm-lock.yaml

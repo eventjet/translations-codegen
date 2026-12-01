@@ -1,0 +1,39 @@
+version: 2
+updates:
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # pnpm keeps a single lockfile at the workspace root, so one updater rooted
+  # here covers every package. A directory-scoped updater finds no lockfile and
+  # leaves it stale.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      eslint:
+        patterns:
+          - "eslint"
+          - "eslint-*"
+          - "@eslint/*"
+          - "typescript-eslint"
+      testing:
+        patterns:
+          - "vitest"
+      build-tools:
+        patterns:
+          - "tsdown"
+          - "@microsoft/api-extractor"
+      types:
+        patterns:
+          - "@types/*"
+      tooling:
+        patterns:
+          - "*"
