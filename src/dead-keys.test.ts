@@ -132,17 +132,28 @@ describe('findDeadKeys', () => {
     });
 
     it('reads a member reached by destructuring as live', () => {
-        expect(deadKeys()).not.toContainEqual({ key: 'greeting.text', namespace: 'example-page' });
+        expect(deadKeys()).toEqual([
+            { key: 'continue-label', namespace: 'example-page' },
+            { key: 'retry.now', namespace: 'example-page' },
+            { key: 'cancel', namespace: 'other-page' },
+        ]);
     });
 
     it('reads a member reached by a literal index as live', () => {
-        expect(deadKeys()).not.toContainEqual({ key: 'dismiss.label', namespace: 'example-page' });
+        expect(deadKeys()).toEqual([
+            { key: 'continue-label', namespace: 'example-page' },
+            { key: 'retry.now', namespace: 'example-page' },
+            { key: 'cancel', namespace: 'other-page' },
+        ]);
     });
 
     it('stops reading a member as dead once a call site outside a test names it', () => {
         write({ 'call-site.ts': `${CALL_SITE}export const retry = (): string => t.retryNow;\n` });
 
-        expect(deadKeys()).not.toContainEqual({ key: 'retry.now', namespace: 'example-page' });
+        expect(deadKeys()).toEqual([
+            { key: 'continue-label', namespace: 'example-page' },
+            { key: 'cancel', namespace: 'other-page' },
+        ]);
     });
 
     // Spelled out rather than left implicit: acting on this report deletes translations, so a shape

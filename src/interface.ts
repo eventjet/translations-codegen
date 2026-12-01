@@ -38,8 +38,10 @@ export function emitInterface(name: string, entries: readonly Entry[], format: F
     return source + '}\n';
 }
 
-// The catalog's placeholder vocabulary, mapped to TypeScript. Nothing here reads an ICU pattern:
-// the declared type is the contract, and the patterns are checked against it.
+/**
+ * The catalog's placeholder vocabulary, mapped to TypeScript. Nothing here reads an ICU pattern:
+ * the declared type is the contract, and the patterns are checked against it.
+ */
 function argType(placeholder: Placeholder, where: string): string {
     switch (placeholder.type) {
         case 'text':

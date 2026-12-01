@@ -317,8 +317,14 @@ export function libraryPage(locale: Locale): LibraryPageMessages {
         expect(files.get('library-page.tsx')).toContain(
             'readonly loanExpired: (args: { HomeLink: (children: ReactNode) => ReactNode }) => ReactNode;',
         );
-        expect(files.get('library-page.tsx')).toContain(' * Warning banner shown once the loan period has run out\n');
-        expect(files.get('library-page.tsx')).not.toContain('Wraps the link back to the home page.');
+        expect(files.get('library-page.tsx')).toContain(`    /**
+     * "Please go back to the <HomeLink>homepage</HomeLink>."
+     *
+     * Warning banner shown once the loan period has run out
+     *
+     * @key loan-expired
+     */
+`);
     });
 
     describe('the argument and return types', () => {

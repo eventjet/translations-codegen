@@ -31,7 +31,6 @@ interface Compiled {
     readonly helpers: ReadonlySet<Helper>;
 }
 
-/** One locale's message for one key. */
 export function compileMessage(entry: Entry, locale: string): Compiled {
     const helpers = new Set<Helper>();
     const expression = body(entry.patterns[locale] ?? [], {
