@@ -8,6 +8,6 @@
 **/test-results/
 
 # Generated files whose formatting must match the generating tool's output
-packages/*/api/
+api/
 **/CHANGELOG.md
 pnpm-lock.yaml

@@ -10,9 +10,6 @@ updates:
         patterns:
           - "*"
 
-  # pnpm keeps a single lockfile at the workspace root, so one updater rooted
-  # here covers every package. A directory-scoped updater finds no lockfile and
-  # leaves it stale.
   - package-ecosystem: npm
     directory: /
     schedule:

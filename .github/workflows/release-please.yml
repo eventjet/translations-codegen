@@ -47,10 +47,8 @@ jobs:
 
       - name: Check API compatibility
         run: pnpm api:check
-        working-directory: packages/translations-codegen
 
       - name: Publish to npm
         run: pnpm publish --access public --no-git-checks
-        working-directory: packages/translations-codegen
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

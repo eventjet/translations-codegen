@@ -6,11 +6,9 @@ This file provides guidance to AI coding assistants when working with code in th
 
 **@eventjet/translations-codegen** reads an app's translations catalog through the `ejt` command-line tool and writes one typed TypeScript module per namespace into the app. It also holds the runtime helpers those modules call. Apps depend on it from npmjs.com, so everything in this repository is public: keep catalog content, internal links and credentials out of code, tests, commits and pull requests.
 
-**Structure:** Monorepo (pnpm workspaces) with a single package at `packages/translations-codegen/`
-
 ## Common Commands
 
-All commands run from `packages/translations-codegen/`:
+All commands run from the repository root:
 
 ```bash
 pnpm build              # Build the library (CJS + ESM) and the CLI via tsdown
@@ -22,14 +20,6 @@ pnpm typecheck          # TypeScript type checking
 pnpm clean              # Remove dist/
 pnpm api                # Update the API report (api-extractor)
 pnpm api:check          # Check for API changes (CI)
-```
-
-Root level:
-
-```bash
-pnpm build              # Build all packages
-pnpm test               # Run all tests
-pnpm lint               # Lint all packages
 pnpm knip               # Find unused code and dependencies
 pnpm format             # Prettier
 ```
@@ -55,7 +45,7 @@ The generator:
 ## Testing
 
 - Vitest, test files `*.test.ts(x)` beside the source
-- Tests that need an app create one with `createTestProject` (`test-project.ts`), under `packages/translations-codegen/temp/`
+- Tests that need an app create one with `createTestProject` (`test-project.ts`), under `temp/`
 - Test fixtures use invented catalog content, never real catalog text
 
 ## Code Style
