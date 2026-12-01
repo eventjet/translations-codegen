@@ -1,5 +1,5 @@
 import { compare } from './order';
-import { isInside, parseTsconfig } from './project';
+import { isInside, parseTsconfig } from './tsconfig';
 import { dirname, relative } from 'node:path';
 import ts from 'typescript';
 

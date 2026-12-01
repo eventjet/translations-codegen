@@ -1,4 +1,5 @@
 import type { Catalog, CatalogNamespace, Placeholder } from './catalog';
+import { messageOf } from './errors';
 import { byFirst, compare } from './order';
 import { camelCase } from './spelling';
 import { parse, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
@@ -76,6 +77,6 @@ function parsePattern(pattern: string, where: string): readonly MessageFormatEle
     try {
         return parse(pattern, { requiresOtherClause: false });
     } catch (error) {
-        throw new Error(`${where}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+        throw new Error(`${where}: ${messageOf(error)}`, { cause: error });
     }
 }

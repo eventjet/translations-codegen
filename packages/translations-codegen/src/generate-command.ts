@@ -2,6 +2,7 @@ import { bake } from './bake';
 import type { Project } from './config';
 import { findDeadKeys } from './dead-keys';
 import { readCatalog } from './ejt';
+import { messageOf } from './errors';
 
 /**
  * A report, and nothing else — not the exit code, not a check, not the build. "Nothing calls this
@@ -20,7 +21,7 @@ function reportDeadKeys(project: Project): void {
         console.log(dead.map(({ namespace, key }) => `  ${namespace}/${key}`).join('\n'));
     } catch (error) {
         // Loud enough to tell a broken report from a clean one, on the stream the exit code ignores.
-        console.error(`Looked for dead keys and could not: ${error instanceof Error ? error.message : String(error)}`);
+        console.error(`Looked for dead keys and could not: ${messageOf(error)}`);
     }
 }
 

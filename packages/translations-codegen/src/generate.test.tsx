@@ -559,7 +559,7 @@ export function libraryPage(locale: Locale): LibraryPageMessages {
             expect(source).toContain(`import type { Locale } from '#/src/i18n/locale.ts';`);
         });
 
-        it('is .tsx only for the namespace whose content is JSX', async () => {
+        it('is .tsx only for the namespace that declares a markup placeholder', async () => {
             const files = await generate(
                 catalog({
                     plain: { key: { translations: inEveryLocale('Plain') } },
@@ -569,14 +569,21 @@ export function libraryPage(locale: Locale): LibraryPageMessages {
                             translations: inEveryLocale('Use <b>bold</b>'),
                         },
                     },
-                    // The characters, not a tag: the extension follows what the module holds.
+                    // Markup whose text compiles to a bare call, with no fragment around it.
+                    terse: {
+                        key: {
+                            placeholders: { b: { type: 'markup' } },
+                            translations: inEveryLocale('<b>bold</b>'),
+                        },
+                    },
+                    // The characters, not a tag: the extension follows what the catalog declares.
                     talkative: { key: { translations: inEveryLocale('Press <> to continue') } },
                 }),
                 null,
                 EMIT,
             );
 
-            expect([...files.keys()].sort()).toEqual(['plain.ts', 'rich.tsx', 'talkative.ts']);
+            expect([...files.keys()].sort()).toEqual(['plain.ts', 'rich.tsx', 'talkative.ts', 'terse.tsx']);
         });
 
         it('names the draft a bake read in the header, and nothing else in the module', async () => {

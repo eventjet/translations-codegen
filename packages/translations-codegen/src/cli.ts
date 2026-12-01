@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { loadProject } from './config';
+import { messageOf } from './errors';
 import { generateCommand } from './generate-command';
 import { refreshCommand } from './refresh-command';
 import { parseArgs } from 'node:util';
@@ -33,6 +34,6 @@ async function main(): Promise<void> {
 try {
     await main();
 } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    console.error(messageOf(error));
     process.exitCode = 1;
 }

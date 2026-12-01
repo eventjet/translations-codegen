@@ -61,19 +61,19 @@ describe('toCatalog', () => {
     // Baking this would prune every module, so it has to fail before the bake, not report `Baked 0`.
     it('refuses a catalog with no namespaces', () => {
         expect(() => toCatalog('web', stdout({ namespaces: {}, ok: true }), null)).toThrow(
-            'ejt returned a catalog with no namespaces for the app web',
+            'the catalog has no namespaces',
         );
     });
 
     it('refuses a payload whose namespaces are missing', () => {
         expect(() => toCatalog('web', stdout({ ok: true }), null)).toThrow(
-            'ejt returned a catalog with no namespaces for the app web',
+            'ejt returned a catalog this bake cannot read for the app web',
         );
     });
 
     it('refuses a payload whose namespaces are not a map', () => {
         expect(() => toCatalog('web', stdout({ namespaces: null, ok: true }), null)).toThrow(
-            'ejt returned a catalog with no namespaces for the app web',
+            'ejt returned a catalog this bake cannot read for the app web',
         );
     });
 

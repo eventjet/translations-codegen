@@ -15,21 +15,14 @@ interface Refreshed {
     readonly changed: readonly string[];
     /**
      * The modules upstream no longer names. That is a namespace that is gone, or one whose module
-     * moved between `.ts` and `.tsx`, which an ordinary reword does by taking the last markup tag out
-     * of it — leaving the old file would leave the app importing whichever of the two the bundler
-     * resolves first.
+     * moved between `.ts` and `.tsx` because it gained its first markup placeholder or lost its last
+     * — leaving the old file would leave the app importing whichever of the two the bundler resolves
+     * first.
      */
     readonly pruned: readonly string[];
 }
 
 type Refresh = Rejected | Refreshed;
-
-/**
- * The one build that refreshes the committed bake from upstream. A preview build that regenerated
- * would type-check a branch against translations master rather than against what it was reviewed
- * with.
- */
-export const isProductionBuild = (vercelEnvironment: string | undefined): boolean => vercelEnvironment === 'production';
 
 /**
  * Rewrites the directory with upstream's modules wherever the app still compiles against them. What

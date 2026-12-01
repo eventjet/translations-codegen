@@ -1,21 +1,27 @@
 import type { Placeholder } from './catalog';
 import type { Entry } from './entries';
-import type { Import } from './imports';
 import { propertyName, quote } from './spelling';
+import type { FormatConfig } from 'oxfmt';
+
+/** oxfmt's own defaults, for an app whose config leaves them out. */
+const DEFAULT_PRINT_WIDTH = 100;
+const DEFAULT_TAB_WIDTH = 2;
+/** What an interface member's JSDoc line carries ahead of its text, after the indent. */
+const DOC_PREFIX = ' * '.length;
 
 /**
  * The messages interface of one namespace. Every member carries a JSDoc whose `@key` names its
- * catalog id, which is how the dead-keys report maps a member back to a key.
- *
- * `docWidth` is how much of a line a JSDoc line may fill after its indent and star.
+ * catalog id, which is how the dead-keys report maps a member back to a key. Its descriptions wrap
+ * at the app's own print width.
  */
 export function emitInterface(
     namespace: string,
     name: string,
     entries: readonly Entry[],
-    docWidth: number,
-    used: Set<Import>,
+    format: FormatConfig,
 ): string {
+    // How much of a line a JSDoc line may fill after its indent and star.
+    const docWidth = (format.printWidth ?? DEFAULT_PRINT_WIDTH) - (format.tabWidth ?? DEFAULT_TAB_WIDTH) - DOC_PREFIX;
     let source = `interface ${name} {\n`;
     for (const entry of entries) {
         source += docComment(entry, docWidth);
@@ -24,16 +30,10 @@ export function emitInterface(
             continue;
         }
         const args = entry.placeholders
-            .map(
-                ([name, placeholder]) =>
-                    `${propertyName(name)}: ${argType(placeholder, `${namespace}/${entry.id}`, used)}`,
-            )
+            .map(([name, placeholder]) => `${propertyName(name)}: ${argType(placeholder, `${namespace}/${entry.id}`)}`)
             .join('; ');
         // Property syntax, not method syntax: `readonly` cannot be written on a method member, and
         // a locale object is a process-wide singleton an assignment would rewrite for every render.
-        if (entry.returnsNode) {
-            used.add('ReactNode');
-        }
         source += `readonly ${entry.member}: (args: { ${args} }) => ${entry.returnsNode ? 'ReactNode' : 'string'};\n`;
     }
     return source + '}\n';
@@ -41,7 +41,7 @@ export function emitInterface(
 
 // The catalog's placeholder vocabulary, mapped to TypeScript. Nothing here reads an ICU pattern:
 // the declared type is the contract, and the patterns are checked against it.
-function argType(placeholder: Placeholder, where: string, used: Set<Import>): string {
+function argType(placeholder: Placeholder, where: string): string {
     switch (placeholder.type) {
         case 'text':
             return 'string';
@@ -55,7 +55,6 @@ function argType(placeholder: Placeholder, where: string, used: Set<Import>): st
             return placeholder.exhaustive === true ? cases : `${cases} | (string & {})`;
         }
         case 'markup':
-            used.add('ReactNode');
             return '(children: ReactNode) => ReactNode';
         case 'dateTime':
         default:

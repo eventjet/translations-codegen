@@ -1,4 +1,4 @@
-import { isInside, parseTsconfig } from './project';
+import { isInside, parseTsconfig } from './tsconfig';
 import { dirname, resolve } from 'node:path';
 import ts from 'typescript';
 

@@ -1,11 +1,19 @@
 import type { Project } from './config';
 import { downloadEjt } from './ejt-binary';
 import { readCatalog } from './ejt';
-import { isProductionBuild, refreshBake } from './refresh';
+import { messageOf } from './errors';
+import { refreshBake } from './refresh';
 import { typeErrors } from './typecheck';
 import { join } from 'node:path';
 
 const TOKEN = 'TRANSLATIONS_TOKEN';
+
+/**
+ * The one build that refreshes the committed bake from upstream, as Vercel names it. A preview build
+ * that regenerated would type-check a branch against translations master rather than against what it
+ * was reviewed with.
+ */
+const isProductionBuild = (): boolean => process.env.VERCEL_ENV === 'production';
 
 /**
  * Read access to the translations catalog and to `ejt`'s releases. Only the production build needs
@@ -69,7 +77,7 @@ async function refresh(project: Project): Promise<void> {
  * It never fails the build: the committed bake is the floor.
  */
 export async function refreshCommand(project: Project): Promise<void> {
-    if (!isProductionBuild(process.env.VERCEL_ENV)) {
+    if (!isProductionBuild()) {
         console.log('Translations: not a production build, so the committed bake ships unchanged.');
         return;
     }
@@ -78,8 +86,6 @@ export async function refreshCommand(project: Project): Promise<void> {
     } catch (error) {
         // A deploy that cannot reach upstream still ships strings that are correct, only older, so it
         // carries on.
-        console.error(
-            `Translations: shipping the committed bake — ${error instanceof Error ? error.message : String(error)}`,
-        );
+        console.error(`Translations: shipping the committed bake — ${messageOf(error)}`);
     }
 }

@@ -1,4 +1,4 @@
-import type { Catalog } from './catalog';
+import { type Catalog, namespacesSchema } from './catalog';
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 
@@ -6,30 +6,6 @@ import { z } from 'zod';
 const MAX_OUTPUT = 67_108_864;
 /** How much of an unreadable stdout an error quotes. */
 const QUOTED_OUTPUT = 200;
-
-/**
- * Every object here is loose, because the payload carries more than the emitter reads — `languages`
- * and `baseBranch` at the top, a description per placeholder — and dropping those would change what
- * a read returns.
- */
-const placeholderSchema = z.discriminatedUnion('type', [
-    z.looseObject({ type: z.enum(['text', 'number', 'integer', 'markup', 'dateTime']) }),
-    z.looseObject({ cases: z.array(z.string()), exhaustive: z.boolean().optional(), type: z.literal('select') }),
-]);
-
-const namespacesSchema = z.record(
-    z.string(),
-    z.looseObject({
-        keys: z.record(
-            z.string(),
-            z.looseObject({
-                description: z.string(),
-                placeholders: z.record(z.string(), placeholderSchema).optional(),
-                translations: z.record(z.string(), z.string()),
-            }),
-        ),
-    }),
-);
 
 /**
  * What `ejt --json` prints: a failure carries `message` and no `namespaces`, and a success the
@@ -85,15 +61,11 @@ export function toCatalog(app: string, stdout: string, requested: string | null)
     if (source !== requested) {
         throw new Error(`ejt read ${named(source)}, but ${named(requested)} was asked for`);
     }
-    // An app's data directory always holds at least one namespace — upstream validation refuses an
-    // app without one — so an empty map is a read that went wrong, and baking it would prune every
-    // module.
-    if (typeof payload.namespaces !== 'object' || payload.namespaces === null || isEmpty(payload.namespaces)) {
-        throw new Error(`ejt returned a catalog with no namespaces for the app ${app}`);
-    }
     const namespaces = namespacesSchema.safeParse(payload.namespaces);
     if (!namespaces.success) {
-        throw new Error(`ejt returned a catalog this bake cannot read: ${z.prettifyError(namespaces.error)}`);
+        throw new Error(
+            `ejt returned a catalog this bake cannot read for the app ${app}: ${z.prettifyError(namespaces.error)}`,
+        );
     }
     return { namespaces: namespaces.data };
 }
@@ -137,6 +109,5 @@ function parse(stdout: string): Payload {
     return payload.data;
 }
 
-const isEmpty = (namespaces: object): boolean => Object.keys(namespaces).length === 0;
 const named = (draft: string | null): string => (draft === null ? 'master' : `the draft ${draft}`);
 const isText = (part: unknown): part is string => typeof part === 'string' && part !== '';

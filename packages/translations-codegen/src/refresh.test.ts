@@ -1,7 +1,7 @@
 import { bake } from './bake';
 import type { Catalog } from './catalog';
 import { catalog, EMIT, type Fixture } from './catalog-fixture';
-import { isProductionBuild, refreshBake } from './refresh';
+import { refreshBake } from './refresh';
 import { createTestProject, type TestProject } from './test-project';
 import { typeErrors } from './typecheck';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const homePage = (keys: Fixture[string]): Catalog => catalog({ 'home-page': keys });
 const inEveryLocale = (pattern: string): Record<'de' | 'en', string> => ({ de: pattern, en: pattern });
 
-/** The last markup tag leaving a namespace's text takes the JSX — and the `x` — with it. */
+/** A key that declares a markup placeholder, whatever its text does with it. */
 const withMarkup = (pattern: string): Catalog =>
     homePage({ greeting: { placeholders: { b: { type: 'markup' } }, translations: inEveryLocale(pattern) } });
 
@@ -36,20 +36,6 @@ afterEach(() => {
     project.remove();
 });
 
-describe('isProductionBuild', () => {
-    it('is a production build', () => {
-        expect(isProductionBuild('production')).toBe(true);
-    });
-
-    it('is not a preview or pull-request build', () => {
-        expect(isProductionBuild('preview')).toBe(false);
-    });
-
-    it('is not a build outside Vercel', () => {
-        expect(isProductionBuild(undefined)).toBe(false);
-    });
-});
-
 describe('refreshBake', () => {
     it('takes the text of an upstream edit', async () => {
         await bake(project.directory, homePage({ greeting: { translations: inEveryLocale('Hello') } }), null, EMIT);
@@ -60,13 +46,13 @@ describe('refreshBake', () => {
         expect(moduleSource()).toContain('Welcome');
     });
 
-    it('renames the module when an edit takes the last markup tag out of a namespace', async () => {
+    it('keeps the module name when a reword leaves no fragment in a namespace', async () => {
         await bake(project.directory, withMarkup('<b>Hi</b> there'), null, EMIT);
 
         const result = await refresh(withMarkup('<b>Hi there</b>'));
 
-        expect(result).toEqual({ changed: ['home-page.ts'], pruned: ['home-page.tsx'], type: 'refreshed' });
-        expect(readdirSync(project.directory)).toEqual(['home-page.ts']);
+        expect(result).toEqual({ changed: ['home-page.tsx'], pruned: [], type: 'refreshed' });
+        expect(readdirSync(project.directory)).toEqual(['home-page.tsx']);
     });
 
     it('takes a key upstream added, which no call site can be broken by', async () => {

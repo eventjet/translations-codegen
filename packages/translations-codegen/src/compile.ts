@@ -1,6 +1,6 @@
 import type { Placeholder } from './catalog';
 import type { Entry } from './entries';
-import type { Import } from './imports';
+import type { Helper } from './imports';
 import { byFirst } from './order';
 import { argAccess, jsxText, propertyName, quote, templateText } from './spelling';
 import { TYPE, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
@@ -12,25 +12,31 @@ interface Context {
     readonly node: boolean;
     /** The expression `#` stands for, set only inside a plural branch. */
     readonly pound: string | null;
-    readonly used: Set<Import>;
+    readonly helpers: Set<Helper>;
 }
 
 type Literal = { readonly literal: string };
 type Part = Literal | { readonly expression: string; readonly standalone: boolean };
 
-/**
- * One locale's message for one key, as the expression the module assigns to its member. Every
- * helper the expression calls is added to `used`.
- */
-export function compileMessage(namespace: string, entry: Entry, locale: string, used: Set<Import>): string {
-    return body(entry.patterns[locale] ?? [], {
+interface Compiled {
+    /** What the module assigns to the member. */
+    readonly expression: string;
+    /** The runtime helpers the expression calls. */
+    readonly helpers: ReadonlySet<Helper>;
+}
+
+/** One locale's message for one key. */
+export function compileMessage(namespace: string, entry: Entry, locale: string): Compiled {
+    const helpers = new Set<Helper>();
+    const expression = body(entry.patterns[locale] ?? [], {
+        helpers,
         locale,
         node: entry.returnsNode,
         placeholders: Object.fromEntries(entry.placeholders),
         pound: null,
-        used,
         where: `${namespace}/${entry.id} (${locale})`,
     });
+    return { expression, helpers };
 }
 
 function declared(name: string, expected: readonly Placeholder['type'][], context: Context): Placeholder {
@@ -76,7 +82,7 @@ function parts(ast: readonly MessageFormatElement[], context: Context): readonly
                 const value = argAccess(node.value);
                 const pound = offset === 0 ? value : `${value} - ${offset}`;
                 const branches = branchList(node.options, { ...context, pound });
-                context.used.add('plural');
+                context.helpers.add('plural');
                 out.push({
                     expression: `plural(${quote(context.locale)}, ${value}, ${offset}, { ${branches} })`,
                     standalone: true,
@@ -86,7 +92,7 @@ function parts(ast: readonly MessageFormatElement[], context: Context): readonly
             case TYPE.select: {
                 declared(node.value, ['select'], context);
                 const branches = branchList(node.options, context);
-                context.used.add('select');
+                context.helpers.add('select');
                 out.push({ expression: `select(${argAccess(node.value)}, { ${branches} })`, standalone: true });
                 break;
             }
@@ -124,7 +130,7 @@ function branchList(
 }
 
 function formatNumberCall(value: string, context: Context): string {
-    context.used.add('formatNumber');
+    context.helpers.add('formatNumber');
     return `formatNumber(${quote(context.locale)}, ${value})`;
 }
 
@@ -149,7 +155,6 @@ function body(ast: readonly MessageFormatElement[], context: Context): string {
         }
     }
     if (context.node) {
-        context.used.add('jsx');
         // Emitted on one line; the formatter wraps it and inserts `{' '}` where a break would
         // otherwise swallow a significant space.
         return `<>${compiled.map((part) => (isLiteral(part) ? jsxText(part.literal) : `{${part.expression}}`)).join('')}</>`;

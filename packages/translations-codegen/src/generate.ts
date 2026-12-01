@@ -2,17 +2,11 @@ import type { Catalog } from './catalog';
 import { compileMessage } from './compile';
 import { type Entry, localesOf, readNamespace } from './entries';
 import { header } from './header';
-import { type Import, imports } from './imports';
+import { type Helper, imports } from './imports';
 import { emitInterface } from './interface';
 import { compare } from './order';
 import { camelCase, pascalCase } from './spelling';
 import { type FormatConfig, format } from 'oxfmt';
-
-/** oxfmt's own defaults, for an app whose config leaves them out. */
-const DEFAULT_PRINT_WIDTH = 100;
-const DEFAULT_TAB_WIDTH = 2;
-/** What an interface member's JSDoc line carries ahead of its text, after the indent. */
-const DOC_PREFIX = ' * '.length;
 
 export interface EmitOptions {
     /** The module the generated modules import the app's `Locale` type from. */
@@ -33,17 +27,15 @@ export async function generate(
     options: EmitOptions,
 ): Promise<Map<string, string>> {
     const locales = localesOf(catalog);
-    const docWidth =
-        (options.format.printWidth ?? DEFAULT_PRINT_WIDTH) -
-        (options.format.tabWidth ?? DEFAULT_TAB_WIDTH) -
-        DOC_PREFIX;
     const files = new Map<string, string>();
     for (const namespace of Object.keys(catalog.namespaces).sort(compare)) {
         const entries = readNamespace(namespace, catalog.namespaces[namespace]?.keys ?? {}, locales);
-        const used = new Set<Import>();
-        const body = moduleBody(namespace, entries, locales, docWidth, used);
-        const fileName = `${namespace}.${used.has('jsx') ? 'tsx' : 'ts'}`;
-        const source = header(draft) + imports(used, options.localeModule) + '\n' + body;
+        const { body, helpers } = moduleBody(namespace, entries, locales, options.format);
+        // From the contract, not from whether some message's text happens to need a fragment, so a
+        // reword never renames the module. A `.tsx` module without JSX is still valid.
+        const returnsNode = entries.some((entry) => entry.returnsNode);
+        const fileName = `${namespace}.${returnsNode ? 'tsx' : 'ts'}`;
+        const source = header(draft) + imports(helpers, returnsNode, options.localeModule) + '\n' + body;
         files.set(fileName, await formatted(fileName, source, options.format));
     }
     return files;
@@ -53,15 +45,16 @@ function moduleBody(
     namespace: string,
     entries: readonly Entry[],
     locales: readonly string[],
-    docWidth: number,
-    used: Set<Import>,
-): string {
+    format: FormatConfig,
+): { readonly body: string; readonly helpers: ReadonlySet<Helper> } {
+    const used = new Set<Helper>();
     const name = `${pascalCase(namespace)}Messages`;
-    let source = emitInterface(namespace, name, entries, docWidth, used) + '\n';
+    let source = emitInterface(namespace, name, entries, format) + '\n';
     for (const locale of locales) {
         source += `const ${locale}: ${name} = {\n`;
         for (const entry of entries) {
-            const compiled = compileMessage(namespace, entry, locale, used);
+            const { expression: compiled, helpers } = compileMessage(namespace, entry, locale);
+            helpers.forEach((helper) => used.add(helper));
             source +=
                 entry.placeholders.length === 0
                     ? `${entry.member}: ${compiled},\n`
@@ -73,9 +66,8 @@ function moduleBody(
     // itself. Losing one already fails at `BY_LOCALE[locale]`; gaining one satisfies a narrower
     // index in silence, and `Locale` is the app's own.
     source += `const BY_LOCALE: Record<Locale, ${name}> = { ${locales.join(', ')} };\n\n`;
-    return (
-        source + `export function ${camelCase(namespace)}(locale: Locale): ${name} {\nreturn BY_LOCALE[locale];\n}\n`
-    );
+    source += `export function ${camelCase(namespace)}(locale: Locale): ${name} {\nreturn BY_LOCALE[locale];\n}\n`;
+    return { body: source, helpers: used };
 }
 
 async function formatted(fileName: string, source: string, config: FormatConfig): Promise<string> {

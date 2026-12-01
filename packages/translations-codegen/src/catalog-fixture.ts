@@ -5,7 +5,7 @@ import type { EmitOptions } from './generate';
 const DESCRIPTION = 'What the key is for.';
 
 /** A key as a test writes one. The catalog requires a description; a test that says nothing gets the stand-in. */
-type FixtureKey = Omit<CatalogKey, 'description'> & { readonly description?: string };
+type FixtureKey = Pick<CatalogKey, 'placeholders' | 'translations'> & { readonly description?: string };
 
 /** A catalog as a test writes one: namespace to keys, with the wrapper the payload puts around them. */
 export type Fixture = Readonly<Record<string, Readonly<Record<string, FixtureKey>>>>;

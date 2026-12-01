@@ -1,4 +1,4 @@
-import { bake, readModules } from './bake';
+import { bake, readModules, writeModules } from './bake';
 import { catalog, EMIT } from './catalog-fixture';
 import { draftOf } from './header';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -38,6 +38,20 @@ describe('bake', () => {
 
         expect(readdirSync(directory)).toEqual(['home-page.ts']);
         expect(result.pruned).toEqual(['event-page.ts']);
+    });
+
+    it('leaves the committed modules as they were when a write fails partway', () => {
+        const modules = join(directory, 'generated');
+        writeModules(modules, new Map([['event-page.ts', 'committed']]));
+
+        const failing = new Map([
+            ['a-page.ts', 'new'],
+            ['missing/home-page.ts', 'unwritable'],
+        ]);
+
+        expect(() => writeModules(modules, failing)).toThrow();
+        expect(readModules(modules)).toEqual(new Map([['event-page.ts', 'committed']]));
+        expect(readdirSync(directory)).toEqual(['generated']);
     });
 
     // Every module, not a file beside them, so staging one module rather than the whole directory
