@@ -203,7 +203,7 @@ Commits that don't match (for example `chore:`, `docs:`, `test:`, `refactor:`, `
 
 ### Setup
 
-The `NPM_TOKEN` secret must be set in the repository settings.
+The publish job uses npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers), so the repository holds no npm token. On npmjs.com, the package's settings name this repository and the workflow `release-please.yml` as its trusted publisher.
 
 ## License
 
